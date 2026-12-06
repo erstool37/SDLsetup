@@ -6,7 +6,7 @@
 <title>SDL Reagents</title>
 <style>
 :root{
-  --bg:#F6F6F4; --card:#FFFFFF; --ink:#16171A; --ink2:#5A5D63; --ink3:#9A9CA1;
+  --bg:#F5F5F3; --card:#FFFFFF; --ink:#141518; --ink2:#46494F; --ink3:#7E8188;
   --line:#E7E6E2; --rail:#ECEBE7; --fill:#3A3C41; --accent:#3D6F99; --accent-t:#EAF1F7;
   --red:#C0272D; --red-t:#FBEAEA; --shadow:0 1px 2px rgba(20,20,25,.04);
   --r:10px; --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
@@ -14,19 +14,19 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0E0F11; --card:#16171A; --ink:#ECEDEF; --ink2:#A4A7AD; --ink3:#696D73;
+  --bg:#0E0F11; --card:#17181B; --ink:#F0F1F3; --ink2:#B9BCC1; --ink3:#868A90;
   --line:#25272B; --rail:#222428; --fill:#C9CBD0; --accent:#7EA7CC; --accent-t:#1A2632;
   --red:#E5484D; --red-t:#341417; --shadow:none; color-scheme:dark;}}
 :root[data-theme="dark"]{
-  --bg:#0E0F11; --card:#16171A; --ink:#ECEDEF; --ink2:#A4A7AD; --ink3:#696D73;
+  --bg:#0E0F11; --card:#17181B; --ink:#F0F1F3; --ink2:#B9BCC1; --ink3:#868A90;
   --line:#25272B; --rail:#222428; --fill:#C9CBD0; --accent:#7EA7CC; --accent-t:#1A2632;
   --red:#E5484D; --red-t:#341417; --shadow:none; color-scheme:dark;}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);
   -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
-.num{font-family:var(--mono);font-size:12px;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
 .wrap{max-width:1360px;margin:0 auto;padding:0 20px}
 
 /* header */
@@ -49,12 +49,15 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88
 .btn.danger{color:var(--red)}
 
 /* tools row */
-.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px 0 6px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:18px 0 16px}
+.phone-only{display:none}
 .search{flex:0 1 280px;min-width:180px;border:1px solid var(--line);background:var(--card);
   border-radius:var(--r);padding:7px 11px;outline:none}
 .search:focus{border-color:var(--accent)}
 .seg{display:flex;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:2px}
-.seg button{border:0;background:none;padding:4px 10px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:14px}
+.seg button b{font-weight:600;margin-left:5px;color:var(--ink3)}
+.seg button[aria-pressed="true"] b{color:inherit}
 .seg button[aria-pressed="true"]{background:var(--accent-t);color:var(--accent)}
 .sum{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font-size:13px;padding:4px 0 14px}
 .sum b{color:var(--ink);font-weight:600}
@@ -66,67 +69,70 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88
 .dot.unknown{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink3)}
 .dot.gone{background:var(--rail)}
 
-/* board */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;padding-bottom:40px;align-items:start}
-.mas{display:flex;gap:16px;align-items:flex-start;padding-bottom:40px}
-.mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.ch{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px}
-.ch h2{margin:0;font-size:14px;font-weight:600;letter-spacing:-.005em}
-.ch .sub{color:var(--ink3);font-size:12px}
-.ch .cnt{margin-left:auto;color:var(--ink3)}
-.rows{border-top:1px solid var(--line)}
-.row{position:relative;display:block;width:100%;text-align:left;border:0;background:none;cursor:pointer;
-  padding:11px 16px 12px 16px;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.row:hover{background:color-mix(in srgb,var(--rail) 45%,transparent)}
-.row.inuse::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
-.l1{display:flex;align-items:center;gap:9px}
-.nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rt{margin-left:auto;white-space:nowrap;color:var(--ink2)}
-.rt.red{color:var(--red)} .rt.dim{color:var(--ink3)}
-.l2{display:flex;gap:12px;margin:3px 0 7px 17px;color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden}
-.l2 .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:pre}
-.bar{margin-left:17px;height:3px;border-radius:3px;background:var(--rail);position:relative;overflow:hidden}
+/* board: one table per storage place, columns aligned so dates read downwards */
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}
+.sh{display:flex;align-items:baseline;gap:10px;padding:14px 20px 12px}
+.sh h2{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.sh .sub{color:var(--ink3);font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh .cnt{margin-left:auto;color:var(--ink3);font-size:14px;white-space:nowrap}
+.thead,.trow{display:grid;grid-template-columns:minmax(260px,1fr) 128px 128px 140px 132px 104px;column-gap:16px;align-items:center;padding:0 20px}
+.sol .thead,.sol .trow{grid-template-columns:minmax(260px,1fr) 56px 104px 128px 140px 132px 104px}
+.thead{height:34px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);color:var(--ink3);font-size:12.5px;font-weight:500}
+.thead .r,.trow .r{text-align:right}
+.trow{position:relative;width:100%;border:0;background:none;text-align:left;cursor:pointer;padding-top:12px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:14.5px}
+.trow:last-child{border-bottom:0}
+.trow:hover{background:color-mix(in srgb,var(--rail) 50%,transparent)}
+.trow.inuse::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.who{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.who .dot{margin-top:8px}
+.who .t{min-width:0}
+.nm{font-weight:600;font-size:15px;line-height:1.35}
+.sub2{color:var(--ink2);font-size:13.5px;margin-top:2px;line-height:1.4}
+.d{color:var(--ink)} .d.tbu{color:var(--ink3);font-size:13px}
+.d .k{display:none}
+.span3{grid-column:2/5}
+.left{font-weight:600;text-align:right;white-space:nowrap}
+.left.red{color:var(--red)} .left.dim{color:var(--ink3);font-weight:400;font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--rail);position:relative;overflow:hidden}
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--fill)}
 .bar.red i{background:var(--red)}
-.bar.tbu{height:0;margin-top:1px;margin-bottom:2px;background:none;border-top:2px dashed var(--line)}
-.l3{display:flex;flex-wrap:wrap;gap:2px 14px;margin:7px 0 0 17px;color:var(--ink2);font-size:12px}
-.l3 span{white-space:nowrap} .l3 em{font-style:normal;color:var(--ink3)}
-.none{padding:12px 16px;color:var(--ink3);font-size:12px;border-top:1px solid var(--line)}
-.none b{font-weight:500;color:var(--ink2)}
+.bar.none{background:none}
+.foot{padding:12px 20px;color:var(--ink2);font-size:13.5px;border-top:1px solid var(--line);background:var(--bg)}
+.foot b{font-weight:500;color:var(--ink)}
+sub{font-size:.72em;line-height:0}
 
 /* timeline */
 .tl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:40px;overflow:hidden}
-.axis,.tr{display:grid;grid-template-columns:240px 1fr;align-items:center}
+.axis,.tr{display:grid;grid-template-columns:300px 1fr;align-items:center}
 .axis{height:34px;border-bottom:1px solid var(--line);background:var(--card)}
 .ticks{position:relative;height:100%}
 .ticks span{position:absolute;top:10px;transform:translateX(-50%);color:var(--ink3)}
-.tgroup{padding:12px 16px 4px;font-size:12px;font-weight:600;color:var(--ink2);border-top:1px solid var(--line)}
+.tgroup{padding:14px 20px 6px;font-size:14px;font-weight:600;color:var(--ink);border-top:1px solid var(--line)}
 .tgroup:first-of-type{border-top:0}
-.tr{min-height:30px;cursor:pointer} .tr:hover{background:color-mix(in srgb,var(--rail) 45%,transparent)}
-.tlab{padding:0 12px 0 16px;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.tr{min-height:36px;cursor:pointer;font-size:14.5px} .tr:hover{background:color-mix(in srgb,var(--rail) 45%,transparent)}
+.tlab{padding:0 12px 0 20px;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
 .tlab span{overflow:hidden;text-overflow:ellipsis}
-.track{position:relative;height:30px}
+.track{position:relative;height:36px}
+.nodate{position:absolute;left:8px;top:9px;color:var(--ink3);font-size:13px}
 .gridline{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
 .today{position:absolute;top:0;bottom:0;width:1.5px;background:var(--accent);z-index:1}
-.seg-life{position:absolute;top:12px;height:6px;border-radius:3px;background:var(--rail)}
-.seg-used{position:absolute;top:12px;height:6px;border-radius:3px;background:var(--fill);opacity:.75}
+.seg-life{position:absolute;top:15px;height:6px;border-radius:3px;background:var(--rail)}
+.seg-used{position:absolute;top:15px;height:6px;border-radius:3px;background:var(--fill);opacity:.75}
 .seg-used.red{background:var(--red);opacity:1}
-.seg-tbu{position:absolute;top:14px;height:0;border-top:2px dashed var(--ink3);opacity:.55}
-.mk{position:absolute;top:11px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--accent);z-index:2}
-.endlab{position:absolute;top:7px;color:var(--ink3);white-space:nowrap;padding-left:6px}
+.seg-tbu{position:absolute;top:17px;height:0;border-top:2px dashed var(--ink3);opacity:.55}
+.mk{position:absolute;top:14px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--accent);z-index:2}
+.endlab{position:absolute;top:8px;color:var(--ink2);font-size:13px;white-space:nowrap;padding-left:6px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;border-top:1px solid var(--line);color:var(--ink3);font-size:12px}
 .legend i{display:inline-block;vertical-align:middle;margin-right:6px}
 
 /* log */
 .log{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:40px;overflow:hidden}
-.lm{padding:12px 16px 6px;font-size:12px;font-weight:600;color:var(--ink2);border-top:1px solid var(--line)}
+.lm{padding:14px 20px 6px;font-size:14px;font-weight:600;color:var(--ink);border-top:1px solid var(--line)}
 .lm:first-child{border-top:0}
-.le{display:grid;grid-template-columns:92px 88px 1fr auto;gap:12px;padding:7px 16px;align-items:baseline;cursor:pointer}
+.le{display:grid;grid-template-columns:110px 96px 1fr auto;gap:14px;padding:8px 20px;font-size:14.5px;align-items:baseline;cursor:pointer}
 .le:hover{background:color-mix(in srgb,var(--rail) 45%,transparent)}
 .le .k{color:var(--ink2)} .le .k.made{color:var(--accent)} .le .k.discarded,.le .k.emptied{color:var(--ink3)}
-.le .s{color:var(--ink3);font-size:12px}
+.le .s{color:var(--ink2);font-size:13px}
 
 /* drawer + sheet */
 .scrim{position:fixed;inset:0;background:rgba(10,10,12,.28);opacity:0;pointer-events:none;transition:opacity .18s;z-index:20}
@@ -183,7 +189,19 @@ form input:focus,form select:focus,form textarea:focus{border-color:var(--accent
   .top{height:auto;flex-wrap:wrap;padding:10px 16px 8px;gap:8px 10px}
   .tabs{order:3;margin-left:-10px;width:100%}
   .age{display:none}
-  .grid{grid-template-columns:1fr;gap:12px}
+  .thead{display:none}
+  .phone-only{display:inline}
+  .span3{grid-area:a;grid-column:auto}
+  .seg{width:100%;overflow-x:auto;scrollbar-width:none}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{white-space:nowrap;flex:none}
+  .trow,.sol .trow{grid-template-columns:repeat(3,auto) 1fr;grid-template-areas:"who who who left" "a b c c" "bar bar bar bar";row-gap:8px;column-gap:14px;padding:13px 16px}
+  .trow .who{grid-area:who} .trow .left{grid-area:left;align-self:start}
+  .trow .c1{grid-area:a} .trow .c2{grid-area:b} .trow .c3{grid-area:c}
+  .trow .bar{grid-area:bar} .trow .bar.none{display:none}
+  .trow .cx{display:none}
+  .d{font-size:13.5px} .d .k{display:block;color:var(--ink3);font-size:12px}
+  .sh{padding:13px 16px 11px} .foot{padding:11px 16px}
   .search{flex:1 1 100%}
   .axis,.tr{grid-template-columns:1fr}
   .axis .lab0{display:none}
@@ -227,7 +245,6 @@ form input:focus,form select:focus,form textarea:focus{border-color:var(--accent
       <button data-f="gone">Finished</button>
     </div>
   </div>
-  <div class="sum" id="sum"></div>
   <section id="view"></section>
 </main>
 
@@ -259,12 +276,12 @@ $("#theme").onclick=()=>{
 async function load(force){
   try{
     const r=await fetch("api/state",{cache:"no-store"}); const d=await r.json();
-    ST.fetched=Date.now(); $("#age").textContent="updated 0s";
+    ST.fetched=Date.now(); $("#age").textContent=d.today+", updated 0s";
     if(force||d.version!==ST.version||!ST.data||d.today!==ST.data.today){ST.data=d;ST.version=d.version;render();}
   }catch(e){ $("#age").textContent="offline"; }
 }
 setInterval(()=>load(false),10000);
-setInterval(()=>{ if(ST.fetched){const s=Math.round((Date.now()-ST.fetched)/1000); $("#age").textContent="updated "+s+"s";}},1000);
+setInterval(()=>{ if(ST.fetched&&ST.data){const s=Math.round((Date.now()-ST.fetched)/1000); $("#age").textContent=ST.data.today+", updated "+s+"s";}},1000);
 
 const items=()=>Object.fromEntries((ST.data?.items||[]).map(i=>[i.id,i]));
 function fmtDate(d){return d||"TBU";}
@@ -289,78 +306,73 @@ function passFilter(x){
 const RANK={expired:0,soon:1,ok:2,unknown:3,gone:4};
 const byUrgency=(a,b)=>(RANK[a.status]-RANK[b.status])||((a.days_left??1e9)-(b.days_left??1e9));
 
-/* ---------- summary line ---------- */
-function renderSummary(){
-  const d=ST.data, live=d.lots.filter(l=>l.status!=="gone"), sols=d.solutions.filter(s=>s.status!=="gone");
-  const all=[...live,...sols], n=k=>all.filter(x=>x.status===k).length;
-  const open=live.filter(l=>l.open).length;
-  $("#sum").innerHTML=
-   `<span><b>${live.length}</b> lots</span><span><b>${open}</b> open</span><span><b>${sols.length}</b> made solutions</span>`+
-   `<span><i class="dot expired"></i> <b>${n("expired")}</b> expired</span>`+
-   `<span><i class="dot soon"></i> <b>${n("soon")}</b> within ${d.soon_days} d</span>`+
-   `<span><i class="dot unknown"></i> <b>${n("unknown")}</b> shelf life TBU</span>`+
-   `<span style="margin-left:auto" class="num">${d.today}</span>`;
+/* ---------- counts live in the filter buttons (one number, one place) ---------- */
+const FILTER_LABEL={all:"All",inuse:"In use",soon:"Expiring",expired:"Expired",unknown:"TBU",gone:"Finished"};
+function renderCounts(){
+  const d=ST.data, rows=[...d.lots,...d.solutions], live=rows.filter(x=>x.status!=="gone");
+  const n={all:live.length,inuse:live.filter(x=>x.open||x.made_on!==undefined).length,
+           soon:live.filter(x=>x.status==="soon").length,expired:live.filter(x=>x.status==="expired").length,
+           unknown:live.filter(x=>x.status==="unknown").length,gone:rows.length-live.length};
+  document.querySelectorAll("#filter button").forEach(b=>{b.innerHTML=`${FILTER_LABEL[b.dataset.f]}<b>${n[b.dataset.f]}</b>`;});
 }
 
-/* ---------- board ---------- */
+/* chemical formulas get real subscripts: NaNO3 -> NaNO<sub>3</sub> */
+const chem=t=>esc(t).replace(/\b((?:[A-Z][a-z]?\d*){2,})\b/g,m=>m.replace(/([A-Za-z])(\d+)/g,"$1<sub>$2</sub>"));
+function dateCell(cls,label,x,f,val){
+  const v=val!==undefined?val:(x[f]?dd(x,f):null);
+  return `<div class="d ${cls}${v?"":" tbu"}"><span class="k">${label}</span>${esc(v||"TBU")}</div>`;
+}
+function leftCell(x){
+  const ll=leftLabel(x);
+  return `<div class="left ${ll.c}">${esc(ll.t)}</div>`;
+}
+function barCell(x){
+  if(!x.expiry||x.fraction==null) return `<div class="bar none"></div>`;
+  const red=x.status==="expired"||x.status==="soon";
+  return `<div class="bar${red?" red":""}"><i style="width:${(x.fraction*100).toFixed(1)}%"></i></div>`;
+}
 function lotRow(l,it){
-  const ll=leftLabel(l), frac=l.fraction;
-  const barCls=l.expiry==null?"bar tbu":("bar"+(l.status==="expired"||l.status==="soon"?" red":""));
-  const meta=[it.vendor,it.catalog_no,l.quantity||it.pack].filter(Boolean).join("  ");
-  const exp=l.expiry?((l.approx?"≈ ":"")+l.expiry):"TBU";
-  return `<button class="row${l.open?" inuse":""}" data-lot="${l.id}">
-    <div class="l1"><i class="dot ${l.status}"></i><span class="nm">${esc(it.name)}</span><span class="rt num ${ll.c}">${esc(ll.t)}</span></div>
-    <div class="l2"><span class="grow">${esc(meta)}</span>${l.lot_no?`<span class="num">lot ${esc(l.lot_no)}</span>`:""}</div>
-    <div class="${barCls}">${frac!=null&&l.expiry?`<i style="width:${(frac*100).toFixed(1)}%"></i>`:""}</div>
-    <div class="l3"><span><em>received</em> ${esc(dd(l,"received_on"))}</span>${l.opened_on?`<span><em>opened</em> ${esc(dd(l,"opened_on"))}</span>`:""}<span><em>expires</em> ${esc(exp)}</span></div>
-  </button>`;
+  const meta=[it.vendor,it.catalog_no,l.quantity||it.pack,l.lot_no?"lot "+l.lot_no:""].filter(Boolean).join(",  ");
+  const exp=l.expiry?((l.approx?"≈ ":"")+l.expiry):null;
+  return `<button class="trow${l.open?" inuse":""}" data-lot="${l.id}">
+    <div class="who"><i class="dot ${l.status}"></i><div class="t"><div class="nm">${chem(it.name)}</div>${meta?`<div class="sub2">${esc(meta)}</div>`:""}</div></div>
+    ${(!l.received_on&&!l.opened_on&&!exp)?`<div class="d tbu span3">Dates TBU</div>`:dateCell("c1","Received",l,"received_on")+dateCell("c2","Opened",l,"opened_on")+dateCell("c3","Expires",l,null,exp)}
+    ${barCell(l)}${leftCell(l)}</button>`;
 }
 function solRow(s){
-  const ll=leftLabel(s), comps=(s.components||[]).map(c=>[c.conc,c.name].filter(Boolean).join(" ")).join(", ");
-  const barCls=s.expiry==null?"bar tbu":("bar"+(s.status==="expired"||s.status==="soon"?" red":""));
-  const exp=s.expiry?((s.approx?"≈ ":"")+s.expiry):"TBU";
-  return `<button class="row" data-sol="${s.id}">
-    <div class="l1"><i class="dot ${s.status}"></i><span class="nm">${esc(s.name)}</span><span class="rt num ${ll.c}">${esc(ll.t)}</span></div>
-    <div class="l2"><span class="grow">${esc(comps||"components TBU")}</span>${s.ph!=null?`<span class="num">pH ${s.ph}</span>`:""}${s.volume?`<span class="num">${esc(s.volume)}</span>`:""}</div>
-    <div class="${barCls}">${s.fraction!=null&&s.expiry?`<i style="width:${(s.fraction*100).toFixed(1)}%"></i>`:""}</div>
-    <div class="l3"><span><em>made</em> ${esc(dd(s,"made_on"))}</span><span><em>use by</em> ${esc(exp)}</span><span><em>${esc(STORE_LABEL[s.storage]||s.storage||"")}</em></span></div>
-  </button>`;
+  const comps=(s.components||[]).map(c=>[c.conc,c.name].filter(Boolean).join(" ")).join(", ");
+  const extra=[s.ph!=null?"pH "+s.ph:"",s.volume||""].filter(Boolean).join(",  ");
+  const exp=s.expiry?((s.approx?"≈ ":"")+s.expiry):null;
+  return `<button class="trow" data-sol="${s.id}">
+    <div class="who"><i class="dot ${s.status}"></i><div class="t"><div class="nm">${chem(s.name)}</div><div class="sub2">${comps?chem(comps):"composition TBU"}<span class="phone-only">${extra?",  "+esc(extra):""}</span></div></div></div>
+    <div class="d cx">${s.ph!=null?esc(s.ph):"<span class='tbu'>TBU</span>"}</div><div class="d cx">${esc(s.volume||"TBU")}</div>
+    ${dateCell("c1","Made",s,"made_on")}${dateCell("c2","Use by",s,null,exp)}
+    ${barCell(s)}${leftCell(s)}</button>`;
 }
-function card(title,sub,rowsHtml,count,noneHtml){
-  return `<article class="card"><div class="ch"><h2>${esc(title)}</h2><span class="sub">${esc(sub)}</span><span class="cnt num">${count}</span></div>
-    ${rowsHtml?`<div class="rows">${rowsHtml}</div>`:""}${noneHtml||""}${!rowsHtml&&!noneHtml?`<div class="none">Nothing here</div>`:""}</article>`;
+function section(title,sub,head,rowsHtml,count,foot,cls){
+  return `<section class="sec ${cls||""}"><div class="sh"><h2>${esc(title)}</h2><span class="sub">${esc(sub)}</span><span class="cnt">${count} ${count===1?"item":"items"}</span></div>
+    ${rowsHtml?`<div class="thead">${head}</div>${rowsHtml}`:""}${foot||""}${!rowsHtml&&!foot?`<div class="foot">Nothing here</div>`:""}</section>`;
 }
+const LOT_HEAD=`<div>Item</div><div>Received</div><div>Opened</div><div>Expires</div><div>Shelf life used</div><div class="r">Left</div>`;
+const SOL_HEAD=`<div>Solution</div><div>pH</div><div>Volume</div><div>Made</div><div>Use by</div><div>Shelf life used</div><div class="r">Left</div>`;
 function renderBoard(){
   const d=ST.data, I=items(), out=[];
   const lotText=l=>{const it=I[l.item_id]||{};return [it.name,it.vendor,it.catalog_no,l.lot_no,it.cas].join(" ");};
   const isCons=it=>it.category==="consumable";
-  const groups=[...STORAGE.map(([k,t,s])=>({k,t,s,test:it=>!isCons(it)&&it.storage===k})),
-                {k:"cons",t:"Consumables",s:"plates, film, tips",test:isCons}];
+  const groups=[...STORAGE.map(([k,t,s])=>({t,s,test:it=>!isCons(it)&&it.storage===k})),
+                {t:"Consumables",s:"plates, film, tips",test:isCons}];
+  const stocked=new Set(d.lots.filter(l=>l.status!=="gone").map(l=>l.item_id));
   for(const g of groups){
     const lots=d.lots.filter(l=>{const it=I[l.item_id]; return it&&g.test(it)&&passFilter(l)&&matchQ(lotText(l));}).sort(byUrgency);
-    const stocked=new Set(d.lots.filter(l=>l.status!=="gone").map(l=>l.item_id));
     const missing=d.items.filter(it=>g.test(it)&&!stocked.has(it.id)&&matchQ(it.name+" "+(it.catalog_no||"")));
-    const none=(ST.filter==="all"&&missing.length)?`<div class="none">No lot on record: ${missing.map(m=>`<b>${esc(m.name)}</b>`).join(", ")}</div>`:"";
-    if(!lots.length&&!none&&ST.filter!=="all") continue;
-    out.push(card(g.t,g.s,lots.map(l=>lotRow(l,I[l.item_id])).join(""),lots.length,none));
+    const foot=(ST.filter==="all"&&missing.length)?`<div class="foot">No lot on record: ${missing.map(m=>`<b>${chem(m.name)}</b>`).join(", ")}</div>`:"";
+    if(!lots.length&&!foot&&ST.filter!=="all") continue;
+    out.push(section(g.t,g.s,LOT_HEAD,lots.map(l=>lotRow(l,I[l.item_id])).join(""),lots.length,foot));
   }
   const sols=d.solutions.filter(s=>passFilter(s)&&matchQ([s.name,s.purpose,(s.components||[]).map(c=>c.name).join(" ")].join(" "))).sort(byUrgency);
-  if(sols.length||ST.filter==="all") out.push(card("Made solutions","buffers, salts, protein stocks",sols.map(solRow).join(""),sols.length));
-  $("#view").innerHTML=out.length?masonry(out):`<div class="empty">No match</div>`;
+  if(sols.length||ST.filter==="all") out.push(section("Made solutions","buffers, salts, protein stocks",SOL_HEAD,sols.map(solRow).join(""),sols.length,"","sol"));
+  $("#view").innerHTML=out.length?out.join(""):`<div class="empty">No match</div>`;
 }
-
-/* Cards keep their order but drop into the shortest column, so no card leaves a hole under it. */
-function masonry(cards){
-  const w=Math.min(document.querySelector("main").clientWidth,1360), n=Math.max(1,Math.floor((w+16)/(360+16)));
-  if(n===1) return `<div class="grid">${cards.join("")}</div>`;
-  const cols=Array.from({length:n},()=>({h:0,html:[]}));
-  for(const c of cards){
-    const rows=(c.match(/class="row/g)||[]).length, extra=c.includes('class="none"')?40:0;
-    const col=cols.reduce((a,b)=>b.h<a.h?b:a); col.html.push(c); col.h+=56+rows*100+extra+16;
-  }
-  return `<div class="mas">${cols.map(c=>`<div class="mcol">${c.html.join("")}</div>`).join("")}</div>`;
-}
-let _rw=0; window.addEventListener("resize",()=>{clearTimeout(_rw);_rw=setTimeout(()=>{if(ST.view==="board")render();},150);});
 
 /* ---------- timeline ---------- */
 function renderTimeline(){
@@ -398,13 +410,17 @@ function renderTimeline(){
       }else if(s){
         const a=Math.max(0,pct(s));
         bars+=`<div class="seg-tbu" style="left:${a}%;width:${Math.max(2,pct(today)-a)}%"></div><span class="endlab num" style="left:${Math.min(pct(today),88)}%">TBU</span>`;
+      }else if(e){
+        bars+=`<span class="nodate">${x.status==="expired"?"expired":"expires"} ${x.approx?"≈ ":""}${esc(x.expiry)}, start date TBU</span>`;
+      }else{
+        bars+=`<span class="nodate">no dates on record</span>`;
       }
       const op=x.opened_on?ds(x.opened_on):null;
       if(op) bars+=`<div class="mk" style="left:${pct(op)}%" title="opened ${x.opened_on}"></div>`;
       html+=`<div class="tr" ${it.attr}><div class="tlab"><i class="dot ${x.status}"></i><span>${esc(it.name)}</span></div><div class="track">${grid}${bars}</div></div>`;
     }
   }
-  html+=`<div class="legend"><span><i style="width:18px;height:6px;border-radius:3px;background:var(--fill);opacity:.75"></i>used</span><span><i style="width:18px;height:6px;border-radius:3px;background:var(--rail)"></i>left</span><span><i style="width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--accent)"></i>opened</span><span><i style="width:1.5px;height:12px;background:var(--accent)"></i>today</span><span><i style="width:18px;border-top:2px dashed var(--ink3);opacity:.55"></i>shelf life TBU</span><span>≈ vendor policy, not lot-specific</span></div></div>`;
+  html+=`<div class="legend"><span><i style="width:18px;height:6px;border-radius:3px;background:var(--fill);opacity:.75"></i>used</span><span><i style="width:18px;height:6px;border-radius:3px;background:var(--rail)"></i>left</span><span><i style="width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--accent)"></i>opened</span><span><i style="width:1.5px;height:12px;background:var(--accent)"></i>today</span><span><i style="width:18px;border-top:2px dashed var(--ink3);opacity:.55"></i>shelf life TBU</span><span>≈ estimate (inferred date or general vendor policy)</span></div></div>`;
   $("#view").innerHTML=html;
 }
 
@@ -457,7 +473,7 @@ function showLot(id){
   const ro=d.read_only;
   openPanel(`<div class="ph"><div><h3>${esc(it.name)}</h3><div class="meta">${esc([it.vendor,it.catalog_no,it.pack,it.cas?"CAS "+it.cas:""].filter(Boolean).join("   "))}</div></div><div class="sp"></div><button class="btn ghost" onclick="closePanel()">Close</button></div>
    <div class="pb">${statusSentence(l,"Expires")}
-    <div class="steps">${st("Ordered",l.ordered_on,"done","ordered_on")}${st("Received",l.received_on,"done","received_on")}${st("Opened",l.opened_on,"now","opened_on")}${st(l.status==="gone"?(l.emptied_on?"Emptied":"Discarded"):"Expires",l.emptied_on||l.discarded_on||l.expiry,"end")}</div>
+    <div class="steps">${st("Ordered",l.ordered_on,"done","ordered_on")}${st("Received",l.received_on,"done","received_on")}${st("Opened",l.opened_on,"now","opened_on")}${st(l.status==="gone"?(l.emptied_on?"Emptied":"Discarded"):"Expires",l.emptied_on||l.discarded_on||(l.expiry?(l.approx?"≈ ":"")+l.expiry:null),"end")}</div>
     <dl class="kv"><dt>Lot</dt><dd class="num">${esc(l.lot_no||"TBU")}</dd><dt>Quantity</dt><dd>${esc(l.quantity||it.pack||"TBU")}</dd><dt>Storage</dt><dd>${esc(STORE_LABEL[it.storage]||it.storage)}${it.storage_note?`  <span style="color:var(--ink3)">${esc(it.storage_note)}</span>`:""}</dd><dt>Location</dt><dd>${esc(l.location||"TBU")}</dd>${l.label_expiry?`<dt>Label expiry</dt><dd class="num">${esc(l.label_expiry)}</dd>`:""}${l.notes?`<dt>Notes</dt><dd>${esc(l.notes)}</dd>`:""}</dl>
     ${basis}
     <div class="h4">Evidence</div>${sourcesHtml("lot:"+l.id)}
@@ -575,7 +591,7 @@ $("#add").onclick=()=>{
 /* ---------- routing ---------- */
 function render(){
   if(!ST.data) return;
-  renderSummary();
+  renderCounts();
   ({board:renderBoard,timeline:renderTimeline,log:renderLog})[ST.view]();
   $("#add").style.display=ST.data.read_only?"none":"";
 }
