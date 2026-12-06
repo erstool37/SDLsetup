@@ -259,7 +259,7 @@ $("#theme").onclick=()=>{
 async function load(force){
   try{
     const r=await fetch("api/state",{cache:"no-store"}); const d=await r.json();
-    ST.fetched=Date.now();
+    ST.fetched=Date.now(); $("#age").textContent="updated 0s";
     if(force||d.version!==ST.version||!ST.data||d.today!==ST.data.today){ST.data=d;ST.version=d.version;render();}
   }catch(e){ $("#age").textContent="offline"; }
 }
