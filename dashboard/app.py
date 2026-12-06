@@ -12,6 +12,7 @@ from tools.circulator import CirculatorNode
 from tools.environment import EnvironmentNode
 from tools.microscope import CameraNode
 from tools.opentrons import OpentronsNode
+from tools.reagents.node import ReagentsNode
 from tools.uvvis import UvVisNode
 
 from .registry import Lab
@@ -34,4 +35,7 @@ def build_lab(allow_arm_motion: bool = False,
     # this surface: opening its serial port hardware-RESETS the MCU.
     lab.register(CirculatorNode())
     lab.register(CctvNode())                         # vacant
+    # Reagent inventory: read-only counts card; its own page is
+    # `python -m tools.reagents serve` (:8772). Opens no device.
+    lab.register(ReagentsNode(config=config))
     return lab

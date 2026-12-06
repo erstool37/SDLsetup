@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SDL Reagents</title>
+<style>
+:root{
+  --bg:#F6F6F4; --card:#FFFFFF; --ink:#16171A; --ink2:#5A5D63; --ink3:#9A9CA1;
+  --line:#E7E6E2; --rail:#ECEBE7; --fill:#3A3C41; --accent:#3D6F99; --accent-t:#EAF1F7;
+  --red:#C0272D; --red-t:#FBEAEA; --shadow:0 1px 2px rgba(20,20,25,.04);
+  --r:10px; --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E0F11; --card:#16171A; --ink:#ECEDEF; --ink2:#A4A7AD; --ink3:#696D73;
+  --line:#25272B; --rail:#222428; --fill:#C9CBD0; --accent:#7EA7CC; --accent-t:#1A2632;
+  --red:#E5484D; --red-t:#341417; --shadow:none; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0E0F11; --card:#16171A; --ink:#ECEDEF; --ink2:#A4A7AD; --ink3:#696D73;
+  --line:#25272B; --rail:#222428; --fill:#C9CBD0; --accent:#7EA7CC; --accent-t:#1A2632;
+  --red:#E5484D; --red-t:#341417; --shadow:none; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+.num{font-family:var(--mono);font-size:12px;letter-spacing:-.01em}
+.wrap{max-width:1360px;margin:0 auto;padding:0 20px}
+
+/* header */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);
+  border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:14px;height:56px}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:16px;letter-spacing:-.01em}
+.brand small{font-weight:500;color:var(--ink3);font-size:13px}
+.tabs{display:flex;gap:2px;margin-left:18px}
+.tab{border:0;background:none;padding:6px 10px;border-radius:var(--r);color:var(--ink2);cursor:pointer}
+.tab:hover{color:var(--ink)} .tab[aria-selected="true"]{color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.sp{flex:1}
+.age{color:var(--ink3)}
+.btn{border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:var(--r);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink3)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{opacity:.9}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink2)} .btn.ghost:hover{color:var(--ink)}
+.btn.danger{color:var(--red)}
+
+/* tools row */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px 0 6px}
+.search{flex:0 1 280px;min-width:180px;border:1px solid var(--line);background:var(--card);
+  border-radius:var(--r);padding:7px 11px;outline:none}
+.search:focus{border-color:var(--accent)}
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:2px}
+.seg button{border:0;background:none;padding:4px 10px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent-t);color:var(--accent)}
+.sum{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font-size:13px;padding:4px 0 14px}
+.sum b{color:var(--ink);font-weight:600}
+
+/* status dot */
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ink3);display:inline-block}
+.dot.ok{background:var(--ink3)} .dot.expired{background:var(--red)}
+.dot.soon{background:transparent;box-shadow:inset 0 0 0 2px var(--red)}
+.dot.unknown{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink3)}
+.dot.gone{background:var(--rail)}
+
+/* board */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;padding-bottom:40px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.ch{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px}
+.ch h2{margin:0;font-size:14px;font-weight:600;letter-spacing:-.005em}
+.ch .sub{color:var(--ink3);font-size:12px}
+.ch .cnt{margin-left:auto;color:var(--ink3)}
+.rows{border-top:1px solid var(--line)}
+.row{position:relative;display:block;width:100%;text-align:left;border:0;background:none;cursor:pointer;
+  padding:11px 16px 12px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row:hover{background:color-mix(in srgb,var(--rail) 45%,transparent)}
+.row.inuse::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.l1{display:flex;align-items:center;gap:9px}
+.nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt{margin-left:auto;white-space:nowrap;color:var(--ink2)}
+.rt.red{color:var(--red)} .rt.dim{color:var(--ink3)}
+.l2{display:flex;gap:12px;margin:3px 0 7px 17px;color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden}
+.l2 .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+.bar{margin-left:17px;height:3px;border-radius:3px;background:var(--rail);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--fill)}
+.bar.red i{background:var(--red)}
+.bar.tbu{height:0;margin-top:1px;margin-bottom:2px;background:none;border-top:2px dashed var(--line)}
+.l3{display:flex;flex-wrap:wrap;gap:2px 14px;margin:7px 0 0 17px;color:var(--ink2);font-size:12px}
+.l3 span{white-space:nowrap} .l3 em{font-style:normal;color:var(--ink3)}
+.none{padding:12px 16px;color:var(--ink3);font-size:12px;border-top:1px solid var(--line)}
+.none b{font-weight:500;color:var(--ink2)}
+
+/* timeline */
+.tl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:40px;overflow:hidden}
+.axis,.tr{display:grid;grid-template-columns:240px 1fr;align-items:center}
+.axis{height:34px;border-bottom:1px solid var(--line);background:var(--card)}
+.ticks{position:relative;height:100%}
+.ticks span{position:absolute;top:10px;transform:translateX(-50%);color:var(--ink3)}
+.tgroup{padding:12px 16px 4px;font-size:12px;font-weight:600;color:var(--ink2);border-top:1px solid var(--line)}
+.tgroup:first-of-type{border-top:0}
+.tr{min-height:30px;cursor:pointer} .tr:hover{background:color-mix(in srgb,var(--rail) 45%,transparent)}
+.tlab{padding:0 12px 0 16px;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.tlab span{overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:30px}
+.gridline{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.today{position:absolute;top:0;bottom:0;width:1.5px;background:var(--accent);z-index:1}
+.seg-life{position:absolute;top:12px;height:6px;border-radius:3px;background:var(--rail)}
+.seg-used{position:absolute;top:12px;height:6px;border-radius:3px;background:var(--fill);opacity:.75}
+.seg-used.red{background:var(--red);opacity:1}
+.seg-tbu{position:absolute;top:14px;height:0;border-top:2px dashed var(--ink3);opacity:.55}
+.mk{position:absolute;top:11px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--accent);z-index:2}
+.endlab{position:absolute;top:7px;color:var(--ink3);white-space:nowrap;padding-left:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;border-top:1px solid var(--line);color:var(--ink3);font-size:12px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+
+/* log */
+.log{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:40px;overflow:hidden}
+.lm{padding:12px 16px 6px;font-size:12px;font-weight:600;color:var(--ink2);border-top:1px solid var(--line)}
+.lm:first-child{border-top:0}
+.le{display:grid;grid-template-columns:92px 88px 1fr auto;gap:12px;padding:7px 16px;align-items:baseline;cursor:pointer}
+.le:hover{background:color-mix(in srgb,var(--rail) 45%,transparent)}
+.le .k{color:var(--ink2)} .le .k.made{color:var(--accent)} .le .k.discarded,.le .k.emptied{color:var(--ink3)}
+.le .s{color:var(--ink3);font-size:12px}
+
+/* drawer + sheet */
+.scrim{position:fixed;inset:0;background:rgba(10,10,12,.28);opacity:0;pointer-events:none;transition:opacity .18s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--card);border-left:1px solid var(--line);
+  transform:translateX(100%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s linear .22s;z-index:21;display:flex;flex-direction:column}
+.panel.on{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.ph{display:flex;align-items:flex-start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+.ph h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.ph .meta{color:var(--ink3);font-size:13px;margin-top:2px;white-space:pre-wrap}
+.pb{padding:18px 22px 28px;overflow:auto;flex:1}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;margin:0 0 18px}
+.kv dt{color:var(--ink3)} .kv dd{margin:0}
+.big{font-size:15px;margin:0 0 4px}
+.big.red{color:var(--red)}
+.steps{display:flex;align-items:flex-start;margin:16px 0 20px}
+.step{flex:1;position:relative;padding-top:16px;font-size:12px;color:var(--ink3)}
+.step::before{content:"";position:absolute;top:4px;left:0;right:0;height:1px;background:var(--line)}
+.step::after{content:"";position:absolute;top:0;left:0;width:9px;height:9px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink3)}
+.step.done::after{background:var(--ink2);box-shadow:none}
+.step.now::after{background:var(--accent);box-shadow:none}
+.step.end::after{background:var(--red);box-shadow:none}
+.step b{display:block;color:var(--ink);font-weight:500;font-size:12px}
+.h4{font-size:12px;font-weight:600;color:var(--ink2);margin:22px 0 8px;text-transform:none}
+.src{border-top:1px solid var(--line);padding:10px 0}
+.src .t{display:flex;gap:10px;color:var(--ink3);font-size:12px}
+.src .t b{color:var(--ink2);font-weight:500}
+.src q{display:block;margin-top:4px;color:var(--ink);quotes:none;font-size:13px}
+.src .ref{display:block;margin-top:3px;color:var(--ink3);font-size:11px;word-break:break-all}
+.basis{background:var(--bg);border-radius:var(--r);padding:12px 14px;font-size:13px;color:var(--ink2)}
+.basis q{display:block;color:var(--ink);quotes:none;margin:6px 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px;border-top:1px solid var(--line)}
+.comp{width:100%;border-collapse:collapse;font-size:13px}
+.comp td{padding:6px 0;border-bottom:1px solid var(--line)} .comp td:last-child{text-align:right;color:var(--ink2)}
+
+/* forms */
+form .f{display:grid;grid-template-columns:1fr 1fr;gap:12px 12px}
+form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink2)}
+form label.full{grid-column:1/-1}
+form input,form select,form textarea{border:1px solid var(--line);background:var(--bg);border-radius:var(--r);padding:8px 10px;outline:none;font-size:14px;color:var(--ink)}
+form input:focus,form select:focus,form textarea:focus{border-color:var(--accent)}
+.crow{display:grid;grid-template-columns:1.6fr 1fr 1.4fr 28px;gap:8px;margin-bottom:8px}
+.crow button{border:0;background:none;color:var(--ink3);cursor:pointer;font-size:16px}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-top:10px}
+.note{color:var(--ink3);font-size:12px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
+  padding:9px 16px;border-radius:var(--r);font-size:13px;transition:all .2s;z-index:30;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.empty{padding:60px 0;text-align:center;color:var(--ink3)}
+
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  .top{height:auto;flex-wrap:wrap;padding:10px 16px 8px;gap:8px 10px}
+  .tabs{order:3;margin-left:-10px;width:100%}
+  .age{display:none}
+  .grid{grid-template-columns:1fr;gap:12px}
+  .search{flex:1 1 100%}
+  .axis,.tr{grid-template-columns:1fr}
+  .axis .lab0{display:none}
+  .tlab{padding:6px 16px 0}
+  .tr{padding-bottom:4px}
+  .le{grid-template-columns:78px 1fr;gap:2px 10px}
+  .le .k{grid-column:2} .le .x{grid-column:2} .le .s{grid-column:2}
+  .le .d{grid-row:1/4}
+  .panel{top:auto;height:88vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:var(--r) var(--r) 0 0;transform:translateY(100%)}
+  .kv{grid-template-columns:100px 1fr}
+  form .f{grid-template-columns:1fr}
+  .crow{grid-template-columns:1fr 80px 28px} .crow select{grid-column:1/3}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand"><small>SDL</small>Reagents</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-view="board" aria-selected="true">Board</button>
+      <button class="tab" role="tab" data-view="timeline">Timeline</button>
+      <button class="tab" role="tab" data-view="log">Log</button>
+    </nav>
+    <div class="sp"></div>
+    <span class="age num" id="age">--</span>
+    <button class="btn ghost" id="theme" title="Theme">Theme</button>
+    <button class="btn pri" id="add">+ Record</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tools">
+    <input class="search" id="q" placeholder="Search name, vendor, catalog, lot" autocomplete="off">
+    <div class="seg" id="filter">
+      <button data-f="all" aria-pressed="true">All</button>
+      <button data-f="inuse">In use</button>
+      <button data-f="soon">Expiring</button>
+      <button data-f="expired">Expired</button>
+      <button data-f="unknown">TBU</button>
+      <button data-f="gone">Finished</button>
+    </div>
+  </div>
+  <div class="sum" id="sum"></div>
+  <section id="view"></section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-hidden="true"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ST={data:null,view:"board",filter:"all",q:"",fetched:0,version:-1,open:null};
+const STORAGE=[["freezer","Freezer","−20 °C"],["fridge","Fridge","2–8 °C"],["rt","Room temp","15–25 °C"]];
+const STORE_LABEL={freezer:"−20 °C",fridge:"2–8 °C",rt:"room temp"};
+const SRC_LABEL={gmail:"Mail",slack:"Slack",session:"Session log",file:"File",wiki:"Wiki",drive:"Drive",calendar:"Calendar","lamp-lab":"Lab PC",vendor:"Vendor",ui:"Entered here"};
+const BASIS_LABEL={"label":"label date","vendor-stated":"vendor-stated","vendor-general-policy":"vendor general policy","secondary-source":"secondary source","not published":"not published"};
+
+/* ---------- theme ---------- */
+function applyTheme(t){ if(t) document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme; }
+try{ applyTheme(localStorage.getItem("reagents.theme")); }catch(e){}
+$("#theme").onclick=()=>{
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches;
+  const cur=document.documentElement.dataset.theme||(dark?"dark":"light");
+  const next=cur==="dark"?"light":"dark"; applyTheme(next);
+  try{localStorage.setItem("reagents.theme",next);}catch(e){}
+};
+
+/* ---------- data ---------- */
+async function load(force){
+  try{
+    const r=await fetch("api/state",{cache:"no-store"}); const d=await r.json();
+    ST.fetched=Date.now();
+    if(force||d.version!==ST.version||!ST.data||d.today!==ST.data.today){ST.data=d;ST.version=d.version;render();}
+  }catch(e){ $("#age").textContent="offline"; }
+}
+setInterval(()=>load(false),10000);
+setInterval(()=>{ if(ST.fetched){const s=Math.round((Date.now()-ST.fetched)/1000); $("#age").textContent="updated "+s+"s";}},1000);
+
+const items=()=>Object.fromEntries((ST.data?.items||[]).map(i=>[i.id,i]));
+function fmtDate(d){return d||"TBU";}
+const dd=(x,f)=>x[f]?((x.inferred||[]).includes(f)?"≈ ":"")+x[f]:"TBU";
+function short(d){return d?d.slice(2):"TBU";}
+function leftLabel(x){
+  if(x.status==="gone") return {t:x.emptied_on?"empty":"discarded",c:"dim"};
+  if(x.days_left==null) return {t:"TBU",c:"dim"};
+  if(x.days_left<0) return {t:"expired "+(-x.days_left)+" d",c:"red"};
+  if(x.days_left<=60) return {t:x.days_left+" d",c:x.status==="soon"?"red":""};
+  const m=Math.round(x.days_left/30.44); return {t:(m>=24?(m/12).toFixed(1)+" y":m+" mo"),c:""};
+}
+function matchQ(text){ return !ST.q || text.toLowerCase().includes(ST.q); }
+function passFilter(x){
+  const f=ST.filter;
+  if(f==="gone") return x.status==="gone";
+  if(x.status==="gone") return false;
+  if(f==="all") return true;
+  if(f==="inuse") return !!x.open || (x.made_on!==undefined && x.status!=="gone");
+  return x.status===f;
+}
+const RANK={expired:0,soon:1,ok:2,unknown:3,gone:4};
+const byUrgency=(a,b)=>(RANK[a.status]-RANK[b.status])||((a.days_left??1e9)-(b.days_left??1e9));
+
+/* ---------- summary line ---------- */
+function renderSummary(){
+  const d=ST.data, live=d.lots.filter(l=>l.status!=="gone"), sols=d.solutions.filter(s=>s.status!=="gone");
+  const all=[...live,...sols], n=k=>all.filter(x=>x.status===k).length;
+  const open=live.filter(l=>l.open).length;
+  $("#sum").innerHTML=
+   `<span><b>${live.length}</b> lots</span><span><b>${open}</b> open</span><span><b>${sols.length}</b> made solutions</span>`+
+   `<span><i class="dot expired"></i> <b>${n("expired")}</b> expired</span>`+
+   `<span><i class="dot soon"></i> <b>${n("soon")}</b> within ${d.soon_days} d</span>`+
+   `<span><i class="dot unknown"></i> <b>${n("unknown")}</b> shelf life TBU</span>`+
+   `<span style="margin-left:auto" class="num">${d.today}</span>`;
+}
+
+/* ---------- board ---------- */
+function lotRow(l,it){
+  const ll=leftLabel(l), frac=l.fraction;
+  const barCls=l.expiry==null?"bar tbu":("bar"+(l.status==="expired"||l.status==="soon"?" red":""));
+  const meta=[it.vendor,it.catalog_no,l.quantity||it.pack].filter(Boolean).join("  ");
+  const exp=l.expiry?((l.approx?"≈ ":"")+l.expiry):"TBU";
+  return `<button class="row${l.open?" inuse":""}" data-lot="${l.id}">
+    <div class="l1"><i class="dot ${l.status}"></i><span class="nm">${esc(it.name)}</span><span class="rt num ${ll.c}">${esc(ll.t)}</span></div>
+    <div class="l2"><span class="grow">${esc(meta)}</span>${l.lot_no?`<span class="num">lot ${esc(l.lot_no)}</span>`:""}</div>
+    <div class="${barCls}">${frac!=null&&l.expiry?`<i style="width:${(frac*100).toFixed(1)}%"></i>`:""}</div>
+    <div class="l3"><span><em>received</em> ${esc(dd(l,"received_on"))}</span>${l.opened_on?`<span><em>opened</em> ${esc(dd(l,"opened_on"))}</span>`:""}<span><em>expires</em> ${esc(exp)}</span></div>
+  </button>`;
+}
+function solRow(s){
+  const ll=leftLabel(s), comps=(s.components||[]).map(c=>[c.conc,c.name].filter(Boolean).join(" ")).join(", ");
+  const barCls=s.expiry==null?"bar tbu":("bar"+(s.status==="expired"||s.status==="soon"?" red":""));
+  const exp=s.expiry?((s.approx?"≈ ":"")+s.expiry):"TBU";
+  return `<button class="row${s.status!=="gone"?" inuse":""}" data-sol="${s.id}">
+    <div class="l1"><i class="dot ${s.status}"></i><span class="nm">${esc(s.name)}</span><span class="rt num ${ll.c}">${esc(ll.t)}</span></div>
+    <div class="l2"><span class="grow">${esc(comps||"components TBU")}</span>${s.ph!=null?`<span class="num">pH ${s.ph}</span>`:""}${s.volume?`<span class="num">${esc(s.volume)}</span>`:""}</div>
+    <div class="${barCls}">${s.fraction!=null&&s.expiry?`<i style="width:${(s.fraction*100).toFixed(1)}%"></i>`:""}</div>
+    <div class="l3"><span><em>made</em> ${esc(dd(s,"made_on"))}</span><span><em>use by</em> ${esc(exp)}</span><span><em>${esc(STORE_LABEL[s.storage]||s.storage||"")}</em></span></div>
+  </button>`;
+}
+function card(title,sub,rowsHtml,count,noneHtml){
+  return `<article class="card"><div class="ch"><h2>${esc(title)}</h2><span class="sub">${esc(sub)}</span><span class="cnt num">${count}</span></div>
+    ${rowsHtml?`<div class="rows">${rowsHtml}</div>`:""}${noneHtml||""}${!rowsHtml&&!noneHtml?`<div class="none">Nothing here</div>`:""}</article>`;
+}
+function renderBoard(){
+  const d=ST.data, I=items(), out=[];
+  const lotText=l=>{const it=I[l.item_id]||{};return [it.name,it.vendor,it.catalog_no,l.lot_no,it.cas].join(" ");};
+  const isCons=it=>it.category==="consumable";
+  const groups=[...STORAGE.map(([k,t,s])=>({k,t,s,test:it=>!isCons(it)&&it.storage===k})),
+                {k:"cons",t:"Consumables",s:"plates, film, tips",test:isCons}];
+  for(const g of groups){
+    const lots=d.lots.filter(l=>{const it=I[l.item_id]; return it&&g.test(it)&&passFilter(l)&&matchQ(lotText(l));}).sort(byUrgency);
+    const stocked=new Set(d.lots.filter(l=>l.status!=="gone").map(l=>l.item_id));
+    const missing=d.items.filter(it=>g.test(it)&&!stocked.has(it.id)&&matchQ(it.name+" "+(it.catalog_no||"")));
+    const none=(ST.filter==="all"&&missing.length)?`<div class="none">No lot on record: ${missing.map(m=>`<b>${esc(m.name)}</b>`).join(", ")}</div>`:"";
+    if(!lots.length&&!none&&ST.filter!=="all") continue;
+    out.push(card(g.t,g.s,lots.map(l=>lotRow(l,I[l.item_id])).join(""),lots.length,none));
+  }
+  const sols=d.solutions.filter(s=>passFilter(s)&&matchQ([s.name,s.purpose,(s.components||[]).map(c=>c.name).join(" ")].join(" "))).sort(byUrgency);
+  if(sols.length||ST.filter==="all") out.push(card("Made solutions","buffers, salts, protein stocks",sols.map(solRow).join(""),sols.length));
+  $("#view").innerHTML=out.length?`<div class="grid">${out.join("")}</div>`:`<div class="empty">No match</div>`;
+}
+
+/* ---------- timeline ---------- */
+function renderTimeline(){
+  const d=ST.data, I=items(), today=new Date(d.today);
+  const rows=[];
+  for(const [k,t,s] of STORAGE){
+    const lots=d.lots.filter(l=>{const it=I[l.item_id];return it&&it.category!=="consumable"&&it.storage===k&&passFilter(l)&&matchQ(it.name);});
+    if(lots.length) rows.push({g:`${t}  ${s}`,list:lots.map(l=>({x:l,name:I[l.item_id].name,start:l.received_on,attr:`data-lot="${l.id}"`}))});
+  }
+  const sols=d.solutions.filter(s=>passFilter(s)&&matchQ(s.name));
+  if(sols.length) rows.push({g:"Made solutions",list:sols.map(s=>({x:s,name:s.name,start:s.made_on,attr:`data-sol="${s.id}"`}))});
+  const flat=rows.flatMap(r=>r.list);
+  if(!flat.length){$("#view").innerHTML=`<div class="empty">No match</div>`;return;}
+  const day=86400000, ds=s=>s?new Date(s):null;
+  let lo=Math.min(today-60*day,...flat.map(r=>ds(r.start)).filter(Boolean).map(Number));
+  let hi=today.getTime()+730*day;
+  lo=new Date(new Date(lo).getFullYear(),new Date(lo).getMonth(),1).getTime();
+  const pct=t=>((t-lo)/(hi-lo)*100);
+  const ticks=[]; let c=new Date(lo);
+  const stepM=(hi-lo)/day>900?6:3;
+  while(c.getTime()<=hi){ticks.push(c.getTime()); c=new Date(c.getFullYear(),c.getMonth()+stepM,1);}
+  const tickHtml=ticks.filter(t=>pct(t)>=4&&pct(t)<=94).map(t=>{const dt=new Date(t);return `<span class="num" style="left:${pct(t)}%">${dt.getFullYear()%100}-${String(dt.getMonth()+1).padStart(2,"0")}</span>`;}).join("");
+  const grid=ticks.map(t=>`<div class="gridline" style="left:${pct(t)}%"></div>`).join("")+`<div class="today" style="left:${pct(today)}%"></div>`;
+  let html=`<div class="tl"><div class="axis"><div class="tlab lab0 num" style="color:var(--ink3)">today ${d.today}</div><div class="ticks">${tickHtml}</div></div>`;
+  for(const r of rows){
+    html+=`<div class="tgroup">${esc(r.g)}</div>`;
+    for(const it of r.list.sort((a,b)=>byUrgency(a.x,b.x))){
+      const x=it.x, s=ds(it.start), e=ds(x.expiry);
+      let bars="";
+      if(s&&e){
+        const a=Math.max(0,pct(s)), b=Math.min(100,pct(e)), n=Math.min(pct(today),b);
+        bars+=`<div class="seg-life" style="left:${a}%;width:${Math.max(.4,b-a)}%"></div>`;
+        bars+=`<div class="seg-used${x.status==="expired"||x.status==="soon"?" red":""}" style="left:${a}%;width:${Math.max(0,n-a)}%"></div>`;
+        bars+=`<span class="endlab num" style="${b>78?"right:4px":"left:"+b+"%"}">${e>hi?"→ ":""}${x.approx?"≈ ":""}${x.expiry.slice(0,7)}</span>`;
+      }else if(s){
+        const a=Math.max(0,pct(s));
+        bars+=`<div class="seg-tbu" style="left:${a}%;width:${Math.max(2,pct(today)-a)}%"></div><span class="endlab num" style="left:${Math.min(pct(today),88)}%">TBU</span>`;
+      }
+      const op=x.opened_on?ds(x.opened_on):null;
+      if(op) bars+=`<div class="mk" style="left:${pct(op)}%" title="opened ${x.opened_on}"></div>`;
+      html+=`<div class="tr" ${it.attr}><div class="tlab"><i class="dot ${x.status}"></i><span>${esc(it.name)}</span></div><div class="track">${grid}${bars}</div></div>`;
+    }
+  }
+  html+=`<div class="legend"><span><i style="width:18px;height:6px;border-radius:3px;background:var(--fill);opacity:.75"></i>used</span><span><i style="width:18px;height:6px;border-radius:3px;background:var(--rail)"></i>left</span><span><i style="width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--accent)"></i>opened</span><span><i style="width:1.5px;height:12px;background:var(--accent)"></i>today</span><span><i style="width:18px;border-top:2px dashed var(--ink3);opacity:.55"></i>shelf life TBU</span><span>≈ vendor policy, not lot-specific</span></div></div>`;
+  $("#view").innerHTML=html;
+}
+
+/* ---------- log ---------- */
+const KIND={received:"received",opened:"opened",emptied:"emptied",discarded:"discarded",made:"made","lot-added":"lot added","lot-edited":"edited","item-added":"item added","item-edited":"item edited","solution-edited":"edited"};
+function renderLog(){
+  const d=ST.data, I=items();
+  const lotsById=Object.fromEntries(d.lots.map(l=>[String(l.id),l]));
+  const ev=d.events.filter(e=>!["item-edited"].includes(e.kind)&&matchQ(e.summary||"")).filter(e=>ST.filter==="all"||true);
+  if(!ev.length){$("#view").innerHTML=`<div class="empty">No events</div>`;return;}
+  let html=`<div class="log">`, month="";
+  for(const e of ev){
+    const day=e.day||e.ts.slice(0,10), m=day.slice(0,7);
+    if(m!==month){month=m;html+=`<div class="lm num">${m}</div>`;}
+    const attr=e.target_kind==="lot"?`data-lot="${e.target_id}"`:e.target_kind==="solution"?`data-sol="${e.target_id}"`:"";
+    const lot=e.target_kind==="lot"?lotsById[e.target_id]:null, it=lot?I[lot.item_id]:null;
+    const extra=it?[it.vendor,it.catalog_no].filter(Boolean).join(" "):"";
+    html+=`<div class="le" ${attr}><span class="d num">${day}</span><span class="k ${e.kind}">${esc(KIND[e.kind]||e.kind)}</span><span class="x">${esc(e.summary||"")}</span><span class="s">${esc(extra)}${e.origin==="import"?"":"  entered here"}</span></div>`;
+  }
+  $("#view").innerHTML=html+`</div>`;
+}
+
+/* ---------- detail panel ---------- */
+function openPanel(html){ const p=$("#panel"); p.innerHTML=html; p.classList.add("on"); p.setAttribute("aria-hidden","false"); $("#scrim").classList.add("on"); }
+function closePanel(){ $("#panel").classList.remove("on"); $("#panel").setAttribute("aria-hidden","true"); $("#scrim").classList.remove("on"); ST.open=null; }
+$("#scrim").onclick=closePanel;
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") closePanel();
+  if(e.key==="/"&&document.activeElement.tagName!=="INPUT"&&document.activeElement.tagName!=="TEXTAREA"){e.preventDefault();$("#q").focus();}
+});
+function sourcesHtml(key){
+  const list=(ST.data.sources[key]||[]).filter(s=>s.field!=="seed-key");
+  if(!list.length) return `<div class="note">No source recorded.</div>`;
+  return list.map(s=>{
+    const ref=s.ref||"", link=/^https?:\/\//.test(ref)?`<a class="ref" href="${esc(ref)}" target="_blank" rel="noopener">${esc(ref)}</a>`:`<span class="ref">${esc(ref)}</span>`;
+    return `<div class="src"><div class="t"><b>${esc(SRC_LABEL[s.source_type]||s.source_type||"Source")}</b><span class="num">${esc(s.date||"")}</span><span>${esc(s.field||"")}</span>${s.confidence==="inferred"?"<span>inferred</span>":""}</div>${s.quote?`<q>${esc(s.quote)}</q>`:""}${link}</div>`;
+  }).join("");
+}
+function statusSentence(x,what){
+  if(x.status==="gone") return `<p class="big">${x.emptied_on?"Emptied "+x.emptied_on:"Discarded "+(x.discarded_on||"")}</p>`;
+  if(!x.expiry) return `<p class="big">${what} date TBU</p><div class="note">No label date and no published shelf life on record.</div>`;
+  const d=x.days_left, rel=d<0?`expired ${-d} days ago`:`${d} days left`;
+  return `<p class="big${d<0||x.status==="soon"?" red":""}">${what} ${x.approx?"≈ ":""}${x.expiry}  <span class="num" style="color:var(--ink3)">${rel}</span></p>`;
+}
+function showLot(id){
+  const d=ST.data, l=d.lots.find(x=>String(x.id)===String(id)); if(!l) return;
+  const it=items()[l.item_id]||{}; ST.open={kind:"lot",id:l.id};
+  const st=(lab,date,cls,f)=>`<div class="step ${date?cls:""}"><b>${esc(lab)}</b><span class="num">${esc(f?dd(l,f):(date||"TBU"))}</span></div>`;
+  const basis=it.shelf_basis?`<div class="basis">Shelf life: ${it.shelf_unopened_days?`${Math.round(it.shelf_unopened_days/365.25*10)/10} y unopened`:"unopened TBU"}${it.shelf_opened_days?`, ${it.shelf_opened_days} d after opening`:""}  <span style="color:var(--ink3)">(${esc(BASIS_LABEL[it.shelf_basis]||it.shelf_basis)})</span>${it.shelf_quote?`<q>“${esc(it.shelf_quote)}”</q>`:""}${it.shelf_url?`<a href="${esc(it.shelf_url)}" target="_blank" rel="noopener">${esc(it.shelf_url.replace(/^https?:\/\//,"").slice(0,70))}</a>`:""}${it.shelf_fetched?` <span class="num" style="color:var(--ink3)">read ${esc(it.shelf_fetched)}</span>`:""}</div>`:"";
+  const ro=d.read_only;
+  openPanel(`<div class="ph"><div><h3>${esc(it.name)}</h3><div class="meta">${esc([it.vendor,it.catalog_no,it.pack,it.cas?"CAS "+it.cas:""].filter(Boolean).join("   "))}</div></div><div class="sp"></div><button class="btn ghost" onclick="closePanel()">Close</button></div>
+   <div class="pb">${statusSentence(l,"Expires")}
+    <div class="steps">${st("Ordered",l.ordered_on,"done","ordered_on")}${st("Received",l.received_on,"done","received_on")}${st("Opened",l.opened_on,"now","opened_on")}${st(l.status==="gone"?(l.emptied_on?"Emptied":"Discarded"):"Expires",l.emptied_on||l.discarded_on||l.expiry,"end")}</div>
+    <dl class="kv"><dt>Lot</dt><dd class="num">${esc(l.lot_no||"TBU")}</dd><dt>Quantity</dt><dd>${esc(l.quantity||it.pack||"TBU")}</dd><dt>Storage</dt><dd>${esc(STORE_LABEL[it.storage]||it.storage)}${it.storage_note?`  <span style="color:var(--ink3)">${esc(it.storage_note)}</span>`:""}</dd><dt>Location</dt><dd>${esc(l.location||"TBU")}</dd>${l.label_expiry?`<dt>Label expiry</dt><dd class="num">${esc(l.label_expiry)}</dd>`:""}${l.notes?`<dt>Notes</dt><dd>${esc(l.notes)}</dd>`:""}</dl>
+    ${basis}
+    <div class="h4">Evidence</div>${sourcesHtml("lot:"+l.id)}
+   </div>
+   ${ro?"":`<div class="acts">${l.status==="gone"?"":(l.opened_on?`<button class="btn" onclick="act('lot',${l.id},'undo-open')">Undo open</button>`:`<button class="btn pri" onclick="act('lot',${l.id},'open')">Mark opened today</button>`)}${l.status==="gone"?"":`<button class="btn" onclick="act('lot',${l.id},'empty')">Mark empty</button><button class="btn danger" onclick="act('lot',${l.id},'discard')">Discard</button>`}<div class="sp"></div><button class="btn ghost" onclick="formLot(${l.id})">Edit</button></div>`}`);
+}
+function showSol(id){
+  const d=ST.data, s=d.solutions.find(x=>String(x.id)===String(id)); if(!s) return;
+  ST.open={kind:"sol",id:s.id};
+  const lotsById=Object.fromEntries(d.lots.map(l=>[String(l.id),l])), I=items();
+  const comps=(s.components||[]).map(c=>{const l=c.lot_id?lotsById[String(c.lot_id)]:null;const it=l?I[l.item_id]:null;
+    return `<tr><td>${esc(c.name)}${it?`<div class="note">${esc([it.vendor,it.catalog_no,l.lot_no?"lot "+l.lot_no:""].filter(Boolean).join(" "))}</div>`:""}</td><td class="num">${esc(c.conc||"")}</td></tr>`;}).join("");
+  const basis=s.use_by_days?`<div class="basis">Use within ${s.use_by_days} d of making  ${s.use_by_basis?`<span style="color:var(--ink3)">(${esc(BASIS_LABEL[s.use_by_basis]||s.use_by_basis)})</span>`:""}${s.use_by_quote?`<q>“${esc(s.use_by_quote)}”</q>`:""}${s.use_by_url?`<a href="${esc(s.use_by_url)}" target="_blank" rel="noopener">${esc(s.use_by_url.replace(/^https?:\/\//,"").slice(0,70))}</a>`:""}</div>`:"";
+  openPanel(`<div class="ph"><div><h3>${esc(s.name)}</h3><div class="meta">${esc(["made "+dd(s,"made_on"),s.made_by,STORE_LABEL[s.storage]||s.storage].filter(Boolean).join("   "))}</div></div><div class="sp"></div><button class="btn ghost" onclick="closePanel()">Close</button></div>
+   <div class="pb">${statusSentence(s,"Use by")}
+    ${comps?`<div class="h4">Components</div><table class="comp">${comps}</table>`:""}
+    <dl class="kv" style="margin-top:16px"><dt>pH</dt><dd class="num">${s.ph??"TBU"}</dd><dt>Volume</dt><dd>${esc(s.volume||"TBU")}</dd><dt>Solvent</dt><dd>${esc(s.solvent||"TBU")}</dd>${s.method?`<dt>Method</dt><dd>${esc(s.method)}</dd>`:""}${s.purpose?`<dt>Purpose</dt><dd>${esc(s.purpose)}</dd>`:""}${s.notes?`<dt>Notes</dt><dd>${esc(s.notes)}</dd>`:""}</dl>
+    ${basis}
+    <div class="h4">Evidence</div>${sourcesHtml("solution:"+s.id)}
+   </div>
+   ${d.read_only?"":`<div class="acts">${s.status==="gone"?"":`<button class="btn danger" onclick="act('solution',${s.id},'discard')">Discard</button>`}<div class="sp"></div><button class="btn ghost" onclick="formSol(${s.id})">Edit</button></div>`}`);
+}
+document.addEventListener("click",e=>{
+  const r=e.target.closest("[data-lot],[data-sol]"); if(!r||r.closest("#panel")) return;
+  if(r.dataset.lot) showLot(r.dataset.lot); else showSol(r.dataset.sol);
+});
+
+/* ---------- writes ---------- */
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove("on"),1800);}
+async function post(url,body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  const j=await r.json(); if(!r.ok) throw new Error(j.error||r.statusText); return j;
+}
+async function act(kind,id,action){
+  try{
+    if(kind==="lot") await post(`api/lot/${id}/${action}`,{date:ST.data.today});
+    else await post(`api/solution/${id}`,{discarded_on:ST.data.today});
+    await load(true); toast({open:"Marked opened",empty:"Marked empty",discard:"Discarded","undo-open":"Open date cleared"}[action]||"Saved");
+    kind==="lot"?showLot(id):showSol(id);
+  }catch(err){toast(err.message);}
+}
+const opt=(v,t,sel)=>`<option value="${esc(v)}"${sel?" selected":""}>${esc(t)}</option>`;
+function formLot(id){
+  const d=ST.data, l=id?d.lots.find(x=>x.id===id):{}, I=d.items;
+  openPanel(`<div class="ph"><div><h3>${id?"Edit lot":"Record a received lot"}</h3><div class="meta">One container of a purchased reagent or consumable</div></div><div class="sp"></div><button class="btn ghost" onclick="closePanel()">Close</button></div>
+  <form class="pb" id="fl"><div class="f">
+   <label class="full">Item<select name="item_id">${I.map(i=>opt(i.id,`${i.name}  ${[i.vendor,i.catalog_no].filter(Boolean).join(" ")}`,i.id===l.item_id)).join("")}${opt("__new","New item…",false)}</select></label>
+   <div class="full" id="newitem" style="display:none"><div class="f">
+     <label>Name<input name="n_name"></label><label>Vendor<input name="n_vendor"></label>
+     <label>Catalog no.<input name="n_cat"></label><label>Pack<input name="n_pack" placeholder="e.g. 500 g"></label>
+     <label>Category<select name="n_category">${["protein","salt","buffer","additive","screen","oil","consumable","reagent"].map(c=>opt(c,c)).join("")}</select></label>
+     <label>Storage<select name="n_storage">${STORAGE.map(([k,t,s])=>opt(k,`${t} ${s}`)).join("")}</select></label>
+     <label>Shelf life unopened (days)<input name="n_shelf" inputmode="numeric"></label><label>Source URL<input name="n_url"></label>
+   </div></div>
+   <label>Lot no.<input name="lot_no" value="${esc(l.lot_no||"")}"></label>
+   <label>Quantity<input name="quantity" value="${esc(l.quantity||"")}" placeholder="e.g. 1 g"></label>
+   <label>Ordered<input type="date" name="ordered_on" value="${esc(l.ordered_on||"")}"></label>
+   <label>Received<input type="date" name="received_on" value="${esc(id?(l.received_on||""):d.today)}"></label>
+   <label>Opened<input type="date" name="opened_on" value="${esc(l.opened_on||"")}"></label>
+   <label>Expiry on label<input type="date" name="label_expiry" value="${esc(l.label_expiry||"")}"></label>
+   <label class="full">Location<input name="location" value="${esc(l.location||"")}" placeholder="e.g. 4 °C fridge, door shelf"></label>
+   <label class="full">Notes<textarea name="notes" rows="2">${esc(l.notes||"")}</textarea></label>
+  </div><div class="err" id="ferr"></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn pri" type="submit">Save</button><button class="btn ghost" type="button" onclick="closePanel()">Cancel</button></div></form>`);
+  const f=$("#fl"); f.item_id.onchange=()=>{$("#newitem").style.display=f.item_id.value==="__new"?"block":"none";};
+  f.onsubmit=async ev=>{ev.preventDefault();
+    try{
+      let item=f.item_id.value;
+      if(item==="__new"){
+        const name=f.n_name.value.trim(); if(!name) throw new Error("New item needs a name");
+        item=(name+"-"+(f.n_cat.value||"")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+        await post(`api/item/${item}`,{name,vendor:f.n_vendor.value,catalog_no:f.n_cat.value,pack:f.n_pack.value,category:f.n_category.value,storage:f.n_storage.value,shelf_unopened_days:f.n_shelf.value||null,shelf_url:f.n_url.value,shelf_basis:f.n_shelf.value?"vendor-stated":"not published"});
+      }
+      const body={item_id:item};for(const k of ["lot_no","quantity","ordered_on","received_on","opened_on","label_expiry","location","notes"]) body[k]=f[k].value;
+      const r=await post(id?`api/lot/${id}`:"api/lot",body); await load(true); toast("Saved"); showLot(r.id);
+    }catch(err){$("#ferr").textContent=err.message;}
+  };
+}
+function compRow(c){
+  const lots=ST.data.lots.filter(l=>l.status!=="gone"), I=items();
+  return `<div class="crow"><input name="c_name" placeholder="Component" value="${esc(c.name||"")}"><input name="c_conc" placeholder="Conc." value="${esc(c.conc||"")}"><select name="c_lot">${opt("","from lot (optional)")}${lots.map(l=>opt(l.id,`${I[l.item_id]?.name||""} ${l.lot_no||l.received_on||""}`,String(l.id)===String(c.lot_id))).join("")}</select><button type="button" onclick="this.parentNode.remove()" title="Remove">×</button></div>`;
+}
+function formSol(id){
+  const d=ST.data, s=id?d.solutions.find(x=>x.id===id):{components:[{},{}],storage:"fridge"};
+  openPanel(`<div class="ph"><div><h3>${id?"Edit solution":"Record a made solution"}</h3><div class="meta">Buffer, salt stock or protein stock made in the lab</div></div><div class="sp"></div><button class="btn ghost" onclick="closePanel()">Close</button></div>
+  <form class="pb" id="fs"><div class="f">
+   <label class="full">Name<input name="name" value="${esc(s.name||"")}" placeholder="e.g. 0.1 M sodium acetate pH 4.6"></label>
+   <div class="full"><div class="note" style="margin-bottom:6px">Components</div><div id="comps">${(s.components||[]).map(compRow).join("")}</div><button class="btn ghost" type="button" id="addc">+ Component</button></div>
+   <label>pH<input name="ph" inputmode="decimal" value="${esc(s.ph??"")}"></label>
+   <label>Volume<input name="volume" value="${esc(s.volume||"")}" placeholder="e.g. 50 mL"></label>
+   <label>Solvent<input name="solvent" value="${esc(s.solvent||"")}" placeholder="e.g. DI water"></label>
+   <label>Made on<input type="date" name="made_on" value="${esc(id?(s.made_on||""):d.today)}"></label>
+   <label>Storage<select name="storage">${STORAGE.map(([k,t,x])=>opt(k,`${t} ${x}`,k===s.storage)).join("")}</select></label>
+   <label>Use within (days)<input name="use_by_days" inputmode="numeric" value="${esc(s.use_by_days??"")}"></label>
+   <label class="full">Method<input name="method" value="${esc(s.method||"")}" placeholder="e.g. titrated with acetic acid, 0.22 µm filtered"></label>
+   <label class="full">Purpose<input name="purpose" value="${esc(s.purpose||"")}"></label>
+   <label class="full">Notes<textarea name="notes" rows="2">${esc(s.notes||"")}</textarea></label>
+  </div><div class="err" id="ferr"></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn pri" type="submit">Save</button><button class="btn ghost" type="button" onclick="closePanel()">Cancel</button></div></form>`);
+  $("#addc").onclick=()=>$("#comps").insertAdjacentHTML("beforeend",compRow({}));
+  const f=$("#fs"); f.onsubmit=async ev=>{ev.preventDefault();
+    try{
+      const comps=[...f.querySelectorAll(".crow")].map(r=>({name:r.querySelector("[name=c_name]").value.trim(),conc:r.querySelector("[name=c_conc]").value.trim(),lot_id:r.querySelector("[name=c_lot]").value?Number(r.querySelector("[name=c_lot]").value):null})).filter(c=>c.name);
+      const body={components:comps};for(const k of ["name","ph","volume","solvent","made_on","storage","use_by_days","method","purpose","notes"]) body[k]=f[k].value;
+      if(body.use_by_days&&!id) body.use_by_basis="entered here";
+      const r=await post(id?`api/solution/${id}`:"api/solution",body); await load(true); toast("Saved"); showSol(r.id);
+    }catch(err){$("#ferr").textContent=err.message;}
+  };
+}
+$("#add").onclick=()=>{
+  openPanel(`<div class="ph"><div><h3>Record</h3><div class="meta">What happened in the lab</div></div><div class="sp"></div><button class="btn ghost" onclick="closePanel()">Close</button></div>
+  <div class="pb"><button class="row" onclick="formLot()"><div class="l1"><span class="nm">A reagent or consumable arrived</span></div><div class="l2" style="margin-left:0">New lot with received date, lot no., label expiry</div></button>
+  <button class="row" onclick="formSol()"><div class="l1"><span class="nm">I made a solution</span></div><div class="l2" style="margin-left:0">Buffer, salt or protein stock with components, pH, volume</div></button>
+  <div class="note" style="margin-top:14px">To mark a bottle opened, empty or discarded, tap it on the board.</div></div>`);
+};
+
+/* ---------- routing ---------- */
+function render(){
+  if(!ST.data) return;
+  renderSummary();
+  ({board:renderBoard,timeline:renderTimeline,log:renderLog})[ST.view]();
+  $("#add").style.display=ST.data.read_only?"none":"";
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  ST.view=b.dataset.view; document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b));
+  try{history.replaceState(null,"","#"+ST.view);}catch(e){} render();
+});
+document.querySelectorAll("#filter button").forEach(b=>b.onclick=()=>{
+  ST.filter=b.dataset.f; document.querySelectorAll("#filter button").forEach(x=>x.setAttribute("aria-pressed",x===b)); render();
+});
+$("#q").oninput=e=>{ST.q=e.target.value.trim().toLowerCase(); render();};
+function fromHash(){const h=location.hash.slice(1); if(["board","timeline","log"].includes(h)&&h!==ST.view){document.querySelector(`.tab[data-view="${h}"]`).click();}}
+window.addEventListener("hashchange",fromHash); fromHash();
+load(true);
+</script>
+</body>
+</html>

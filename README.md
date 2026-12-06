@@ -8,6 +8,7 @@ SPECTROstar Nano UV-Vis reader.
 pyenv exec python -m pip install -r requirements.txt   # the whole setup
 python scripts/microscope/calibration.py --help        # dry-run by default
 python -m dashboard                                    # panel on :8770
+python -m tools.reagents serve                         # reagent inventory on :8772
 ```
 
 Nothing is installed. `tools/` sits beside `scripts/` and is imported directly.
@@ -55,6 +56,7 @@ SDLsetup/
       imaging.py  batch.py  node.py  cameras.json
     uvvis/                  BMG SPECTROstar Nano (reader, assays, analysis)
     calib/                  CROSS-DEVICE pixel <-> arm transforms
+    reagents/               reagent inventory: lots, made solutions, shelf life, page on :8772
     occupancy.py            THE INTERLOCK -- who is moving, and who may not
     config.py               the one runtime-config surface + precedence
     runs.py                 per-run dataset folders + reproducibility manifests
