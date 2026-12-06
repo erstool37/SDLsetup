@@ -116,6 +116,11 @@ def _clean(fields: tuple[str, ...], data: dict) -> dict:
     return out
 
 
+def _changed(old, fields: dict) -> dict:
+    """Only the fields whose value differs from the stored row (no-op edits log nothing)."""
+    return {k: v for k, v in fields.items() if old[k] != v}
+
+
 class Inventory:
     """One SQLite file. Thread-safe for the small HTTP server (one lock, short writes)."""
 
@@ -150,8 +155,9 @@ class Inventory:
         fields = _clean(ITEM_FIELDS, data)
         now = _now()
         with self._lock:
-            exists = self._db.execute("SELECT 1 FROM items WHERE id=?", (item_id,)).fetchone()
+            exists = self._db.execute("SELECT * FROM items WHERE id=?", (item_id,)).fetchone()
             if exists:
+                fields = _changed(exists, fields)
                 if fields:
                     sets = ", ".join("%s=?" % k for k in fields)
                     self._db.execute("UPDATE items SET %s, updated=? WHERE id=?" % sets,
@@ -200,6 +206,7 @@ class Inventory:
                 old = self._db.execute("SELECT * FROM lots WHERE id=?", (lot_id,)).fetchone()
                 if old is None:
                     raise KeyError("no lot %s" % lot_id)
+                fields = _changed(old, fields)
                 if fields:
                     sets = ", ".join("%s=?" % k for k in fields)
                     self._db.execute("UPDATE lots SET %s, updated=? WHERE id=?" % sets,
@@ -252,6 +259,7 @@ class Inventory:
                                        (sol_id,)).fetchone()
                 if old is None:
                     raise KeyError("no solution %s" % sol_id)
+                fields = _changed(old, fields)
                 if fields:
                     sets = ", ".join("%s=?" % k for k in fields)
                     self._db.execute("UPDATE solutions SET %s, updated=? WHERE id=?" % sets,
@@ -321,6 +329,10 @@ class Inventory:
                     if s.get("field"):
                         by_field.setdefault(s["field"], set()).add(s.get("confidence"))
                 row["inferred"] = sorted(f for f, c in by_field.items() if c == {"inferred"})
+                # an expiry counted from an inferred start date is itself approximate
+                starts = ("received_on", "opened_on") if kind == "lot" else ("made_on",)
+                if row.get("basis") != "label" and set(starts) & set(row["inferred"]):
+                    row["approx"] = True
         return {
             "today": today.isoformat(),
             "now": _now(),
@@ -368,6 +380,17 @@ class Inventory:
         for kind, table, rows in (("lot", "lots", seed.get("lots", [])),
                                   ("solution", "solutions", seed.get("solutions", []))):
             for row in rows:
+                if kind == "solution":
+                    # a component may name its source lot by that lot's seed_key
+                    keys = {r["seed_key"]: r["id"] for r in self._rows(
+                        "SELECT id, seed_key FROM lots WHERE seed_key IS NOT NULL")}
+                    comps = []
+                    for c in row.get("components") or []:
+                        c = dict(c)
+                        if c.get("lot") in keys and not c.get("lot_id"):
+                            c["lot_id"] = keys[c.pop("lot")]
+                        comps.append(c)
+                    row = dict(row, components=comps)
                 key = row.get("seed_key")
                 old = (self._db.execute("SELECT id FROM %s WHERE seed_key=?" % table,
                                         (key,)).fetchone() if key else None)

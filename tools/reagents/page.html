@@ -68,6 +68,8 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88
 
 /* board */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;padding-bottom:40px;align-items:start}
+.mas{display:flex;gap:16px;align-items:flex-start;padding-bottom:40px}
+.mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .ch{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px}
 .ch h2{margin:0;font-size:14px;font-weight:600;letter-spacing:-.005em}
@@ -271,7 +273,7 @@ function short(d){return d?d.slice(2):"TBU";}
 function leftLabel(x){
   if(x.status==="gone") return {t:x.emptied_on?"empty":"discarded",c:"dim"};
   if(x.days_left==null) return {t:"TBU",c:"dim"};
-  if(x.days_left<0) return {t:"expired "+(-x.days_left)+" d",c:"red"};
+  if(x.days_left<0) return {t:"expired "+(-x.days_left>730?(-x.days_left/365.25).toFixed(1)+" y":-x.days_left>60?Math.round(-x.days_left/30.44)+" mo":(-x.days_left)+" d"),c:"red"};
   if(x.days_left<=60) return {t:x.days_left+" d",c:x.status==="soon"?"red":""};
   const m=Math.round(x.days_left/30.44); return {t:(m>=24?(m/12).toFixed(1)+" y":m+" mo"),c:""};
 }
@@ -317,7 +319,7 @@ function solRow(s){
   const ll=leftLabel(s), comps=(s.components||[]).map(c=>[c.conc,c.name].filter(Boolean).join(" ")).join(", ");
   const barCls=s.expiry==null?"bar tbu":("bar"+(s.status==="expired"||s.status==="soon"?" red":""));
   const exp=s.expiry?((s.approx?"≈ ":"")+s.expiry):"TBU";
-  return `<button class="row${s.status!=="gone"?" inuse":""}" data-sol="${s.id}">
+  return `<button class="row" data-sol="${s.id}">
     <div class="l1"><i class="dot ${s.status}"></i><span class="nm">${esc(s.name)}</span><span class="rt num ${ll.c}">${esc(ll.t)}</span></div>
     <div class="l2"><span class="grow">${esc(comps||"components TBU")}</span>${s.ph!=null?`<span class="num">pH ${s.ph}</span>`:""}${s.volume?`<span class="num">${esc(s.volume)}</span>`:""}</div>
     <div class="${barCls}">${s.fraction!=null&&s.expiry?`<i style="width:${(s.fraction*100).toFixed(1)}%"></i>`:""}</div>
@@ -344,8 +346,21 @@ function renderBoard(){
   }
   const sols=d.solutions.filter(s=>passFilter(s)&&matchQ([s.name,s.purpose,(s.components||[]).map(c=>c.name).join(" ")].join(" "))).sort(byUrgency);
   if(sols.length||ST.filter==="all") out.push(card("Made solutions","buffers, salts, protein stocks",sols.map(solRow).join(""),sols.length));
-  $("#view").innerHTML=out.length?`<div class="grid">${out.join("")}</div>`:`<div class="empty">No match</div>`;
+  $("#view").innerHTML=out.length?masonry(out):`<div class="empty">No match</div>`;
 }
+
+/* Cards keep their order but drop into the shortest column, so no card leaves a hole under it. */
+function masonry(cards){
+  const w=Math.min(document.querySelector("main").clientWidth,1360), n=Math.max(1,Math.floor((w+16)/(360+16)));
+  if(n===1) return `<div class="grid">${cards.join("")}</div>`;
+  const cols=Array.from({length:n},()=>({h:0,html:[]}));
+  for(const c of cards){
+    const rows=(c.match(/class="row/g)||[]).length, extra=c.includes('class="none"')?40:0;
+    const col=cols.reduce((a,b)=>b.h<a.h?b:a); col.html.push(c); col.h+=56+rows*100+extra+16;
+  }
+  return `<div class="mas">${cols.map(c=>`<div class="mcol">${c.html.join("")}</div>`).join("")}</div>`;
+}
+let _rw=0; window.addEventListener("resize",()=>{clearTimeout(_rw);_rw=setTimeout(()=>{if(ST.view==="board")render();},150);});
 
 /* ---------- timeline ---------- */
 function renderTimeline(){
@@ -430,7 +445,7 @@ function sourcesHtml(key){
 }
 function statusSentence(x,what){
   if(x.status==="gone") return `<p class="big">${x.emptied_on?"Emptied "+x.emptied_on:"Discarded "+(x.discarded_on||"")}</p>`;
-  if(!x.expiry) return `<p class="big">${what} date TBU</p><div class="note">No label date and no published shelf life on record.</div>`;
+  if(!x.expiry) return `<p class="big">${what} TBU</p><div class="note">No label date and no shelf-life number on record.</div>`;
   const d=x.days_left, rel=d<0?`expired ${-d} days ago`:`${d} days left`;
   return `<p class="big${d<0||x.status==="soon"?" red":""}">${what} ${x.approx?"≈ ":""}${x.expiry}  <span class="num" style="color:var(--ink3)">${rel}</span></p>`;
 }

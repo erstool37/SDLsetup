@@ -30,3 +30,8 @@ class ReagentsNode(Node):
             return self.base_status(summary="Reagent inventory", error=str(exc))
         self.state = "online"
         return self.base_status(summary="Reagent inventory", db=str(path), **s)
+
+    def command(self, name: str, **kwargs) -> dict:
+        """No commands here (edits go through the reagent page); say so instead of raising."""
+        return {"ok": False, "error": "reagents has no dashboard command %r; use the reagent "
+                                      "page (python -m tools.reagents serve)" % name}
